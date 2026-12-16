@@ -49,7 +49,6 @@ git과 Python 3도 설치되어 있어야 합니다. Python은 `python` 명령�
 | `scripts/extract_comments.py` | 주석 추출 |
 | `scripts/check_comments.py` | 규칙 검사 |
 | `scripts/record_decisions.py` | 결정 기록 |
-| `scripts/inject_rules.py` | 컨벤션의 주석 절 출력. 대화가 압축된 뒤 규칙을 다시 알려 줄 때 씁니다 |
 
 ## 한계
 

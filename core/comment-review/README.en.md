@@ -49,7 +49,6 @@ Git and Python 3 are also required. Python must run as `python`, and 3.14 is the
 | `scripts/extract_comments.py` | Extracts comments |
 | `scripts/check_comments.py` | Checks the rules |
 | `scripts/record_decisions.py` | Records decisions |
-| `scripts/inject_rules.py` | Prints the comment section of the convention, to restate the rules after a conversation is compacted |
 
 ## Limitations
 

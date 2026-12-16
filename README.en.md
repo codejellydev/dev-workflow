@@ -12,6 +12,8 @@ Rules, such as how comments should be written, stay in each project's own docume
 |---|---|
 | [Comment review](core/comment-review/README.en.md) | Finds every new or edited comment, checks it against the project's rules and suggests alternatives. The user picks the wording |
 
+While the plugin is on, the project's comment rules and commit message rules are given to the AI when a session starts and after the conversation is compacted.
+
 ## Install
 
 Run these commands in Claude Code.
@@ -34,6 +36,7 @@ Comments are shown for review on a web page (an artifact), so you need a Claude 
 | Location | Contents |
 |---|---|
 | `core/<workflow>/` | The procedure, prompts and scripts. Does not depend on any AI tool |
+| `core/session-rules/` | The script that gives a session the project's rules |
 | `claude/` | The skills, agents, hooks and review page that run the workflows in Claude Code |
 | `projects/<name>/` | Features for a single project. Empty for now |
 
