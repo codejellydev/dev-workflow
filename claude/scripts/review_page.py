@@ -42,8 +42,13 @@ def validate(spec):
             raise SystemExit(f"item {it['id']}: kind must be judge or prec")
 
 
-PAGE = r"""<title>주석 검수 #__RID__</title>
-<meta name="claude:viewport-fit-sides" content="cover">
+PAGE = r"""<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>주석 검수 #__RID__</title>
+<meta name="claude:search" content="코드 주석 검수 페이지입니다. 항목마다 수정 전 문장과 주변 코드를 보고 현재 문장, 대안, 삭제 중 하나를 고르거나 메모를 남깁니다. 선택은 자동으로 저장됩니다.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap">
 <style>
 :root {
@@ -115,6 +120,8 @@ summary { cursor: pointer; font-size: 13px; color: var(--muted); }
 .foot .out { font-family: var(--mono); font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
 @media (prefers-reduced-motion: no-preference) { .item { transition: border-color .15s; } }
 </style>
+</head>
+<body>
 <div class="wrap">
 <header class="top">
   <h1>주석 검수 #__RID__ — __TITLE__</h1>
@@ -212,6 +219,8 @@ ITEMS.forEach(i => paint(i.id));
   db.doc("reviews/" + RID).onSnapshot(s => { if (s.exists && s.data().done) $("#doneState").hidden = false; });
 })();
 </script>
+</body>
+</html>
 """
 
 
