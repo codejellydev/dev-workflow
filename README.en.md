@@ -27,9 +27,33 @@ Run these commands in Claude Code.
 
 ## Use
 
-Run `/dev-workflow:comment-review` in a project where the plugin is installed. The files the project needs are listed in the [comment review document](core/comment-review/README.en.md#what-the-host-project-provides).
+Run `/dev-workflow:comment-review` in a project where the plugin is installed. The project needs the settings file below first.
 
 Comments are shown for review on a web page (an artifact), so you need a Claude Code environment that can publish artifacts.
+
+## Project settings
+
+Create `.conventions.json` at the project root and say where the rules are written.
+
+```json
+{
+  "comments": {
+    "document": "docs/conventions.md",
+    "section": "Comments",
+    "vocabulary": "docs/vocabulary.json",
+    "decisions": "docs/decisions.json",
+    "checks": { "summaryPeriod": true }
+  },
+  "commits": {
+    "document": "docs/git.md",
+    "section": "Commit messages"
+  }
+}
+```
+
+- `document` is the document with the rules, and `section` is text in the `##` heading to read from it.
+- Leave out what you do not need. No rules are read in a project without this file.
+- `vocabulary`, `decisions` and `checks` are explained in the [comment review document](core/comment-review/README.en.md#what-the-host-project-provides).
 
 ## Layout
 
@@ -37,6 +61,7 @@ Comments are shown for review on a web page (an artifact), so you need a Claude 
 |---|---|
 | `core/<workflow>/` | The procedure, prompts and scripts. Does not depend on any AI tool |
 | `core/session-rules/` | The script that gives a session the project's rules |
+| `core/conventions.py` | Shared code that reads `.conventions.json` |
 | `claude/` | The skills, agents, hooks and review page that run the workflows in Claude Code |
 | `projects/<name>/` | Features for a single project. Empty for now |
 
@@ -57,11 +82,13 @@ The part that connects workflows to an AI tool, such as `claude/`, is called an 
 2. For each workflow, make a command or skill that follows `procedure.md` as written.
 3. Build the screen that shows items and collects answers in whatever way suits the tool.
 
-Rules that differ between projects do not go in this repository; they are read from the project's documents. Rules that are still in the scripts are listed under "Limitations" in each workflow's document.
+Rules that differ between projects do not go in this repository; they are read from the project.
 
 ### Trying it locally
 
 `claude --plugin-dir <path to this repo>` runs the plugin as you are editing it. Use `/reload-plugins` to pick up later changes.
+
+Run the script tests from the repository root with `python -m unittest discover -s tests`.
 
 ## License
 

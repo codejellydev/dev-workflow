@@ -19,13 +19,33 @@ The record also counts the comments that were fixed automatically, the ones the 
 
 ## What the host project provides
 
-| File | Contents |
-|---|---|
-| `Documents/Development/Conventions/CodingConvention.md` | The coding convention. The section whose `##` heading contains `주석` is read |
-| `Documents/Development/Conventions/Comments/vocabulary.json` | Words to use and words to avoid in comments |
-| `Documents/Development/Conventions/Comments/decisions.json` | Decisions from past reviews |
+The `comments` entry of `.conventions.json` at the project root.
 
-Write `vocabulary.json` as follows. A script looks for words that have a `pattern`; for the others, the agent decides from context.
+| Entry | Contents |
+|---|---|
+| `document`, `section` | The document with the comment rules, and the `##` heading to read |
+| `vocabulary` | A JSON file with words to use and words to avoid |
+| `decisions` | A JSON file that collects decisions from past reviews |
+| `checks` | The rules that the scripts check |
+
+### Checks
+
+List only the rules you want in `checks`. A rule that is not listed is not checked.
+
+| Name | What it checks | Example |
+|---|---|---|
+| `summaryPeriod` | Whether a summary ends with a period | `true` |
+| `inlinePeriod` | Whether `//` comments and Tooltip text end with a period | `false` |
+| `methodSummaryEnding` | How the first sentence of a method summary ends | `"니다"` |
+| `methodSummaryExceptions` | Other endings allowed in a method summary | `[" Implementation"]` |
+| `phraseForbiddenEnding` | How the first sentence of any other comment must not end | `"다"` |
+| `fieldSummaryOnly` | Whether a field uses a summary instead of `//` | `true` |
+| `requireClassSummary` | Whether every class in a changed file has a summary | `true` |
+| `constantFiles` | Files where nested static classes may go without a summary | `"*Constants.cs"` |
+
+### Vocabulary and decisions
+
+Write the `vocabulary` file as follows. A script looks for words that have a `pattern`; for the others, the agent decides from context.
 
 ```json
 {
@@ -36,7 +56,7 @@ Write `vocabulary.json` as follows. A script looks for words that have a `patter
 }
 ```
 
-Start `decisions.json` with `{ "rounds": [] }`. Each review adds to it automatically.
+Start the `decisions` file with `{ "rounds": [] }`. Each review adds to it automatically.
 
 Git and Python 3 are also required. Python must run as `python`, and 3.14 is the version it has been tested with.
 
@@ -52,13 +72,6 @@ Git and Python 3 are also required. Python must run as `python`, and 3.14 is the
 
 ## Limitations
 
-**Only C# is supported.** XML summaries, `//` comments and `[Tooltip]` strings are reviewed.
-
-**Some rules are in the script.** The following are not read from the project's documents, so using different ones means editing `scripts/check_comments.py`.
-
-- A summary ends with a period; `//` comments and Tooltip text do not.
-- The first sentence of a method summary ends in the Korean polite form "합니다". A method that implements an interface uses `X Implementation.`
-- The first sentence of any other summary ends as a noun phrase.
-- In a file whose name ends in `Constants.cs`, nested static classes may go without a summary.
-
-**File paths cannot be configured per project.** When running the scripts directly, you can pass other paths as arguments.
+- Only C# is supported. XML summaries, `//` comments and `[Tooltip]` strings are found.
+- `/* */` comments and other documentation tags such as `<param>` are not found.
+- The text on the review page is in Korean.

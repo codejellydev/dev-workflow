@@ -2,8 +2,8 @@
 """Extract every new or changed comment from a git diff of C# files.
 
 Compares the working tree (or a commit range) against a base ref and lists
-XML summary blocks, inline // comments and [Tooltip] strings that were added
-or whose text changed. The previous text is attached when the comment existed
+XML summaries, // comments and [Tooltip] strings that were added or whose text
+changed. The previous text is attached when the comment existed
 before, matched by the declaration or code line it belongs to.
 
 usage: extract_comments.py --project <dir> [--base HEAD | --range A..B] [--include <glob>] --out items.json
@@ -60,44 +60,95 @@ def norm(s):
     return re.sub(r"\s+", " ", s.strip())
 
 
+def without_attributes(line):
+    """A declaration line without the attributes written before it."""
+    s = line.strip()
+    while s.startswith("["):
+        depth, in_string = 0, False
+        for i, c in enumerate(s):
+            if c == '"' and s[i - 1:i] != "\\":
+                in_string = not in_string
+            elif not in_string and c in "[]":
+                depth += 1 if c == "[" else -1
+                if depth == 0:
+                    break
+        else:
+            return s
+        s = s[i + 1:].strip()
+    return s
+
+
+def declaration_after(lines, i):
+    """The first declaration at or after line i, skipping doc comments and attributes."""
+    while i < len(lines):
+        if not lines[i].strip().startswith("///"):
+            s = without_attributes(lines[i])
+            if s:
+                return s
+        i += 1
+    return ""
+
+
+def split_trailing(line):
+    """(code, comment) for a line that has a // comment after code, or None."""
+    quote, i = None, 0
+    while i < len(line) - 1:
+        c = line[i]
+        if quote:
+            if c == "\\" and not quote[1]:
+                i += 1
+            elif c == quote[0]:
+                quote = None
+        elif c in "\"'":
+            quote = (c, c == '"' and "@" in line[max(0, i - 2):i])
+        elif line.startswith("//", i):
+            code = line[:i].strip()
+            return (code, line[i + 2:].strip()) if code and not code.startswith("#") else None
+        i += 1
+    return None
+
+
 def parse(text):
     """Return a dict key -> item for every comment in a C# source text."""
     lines = text.replace("\r\n", "\n").split("\n")
-    items = {}
+    items, seen = {}, {}
+
+    def add(kind, member, decl, body, line):
+        # Equal declarations in one file are told apart by their order
+        base = kind + "|" + norm(decl)
+        seen[base] = seen.get(base, 0) + 1
+        items[f"{base}|{seen[base]}"] = {"kind": kind, "member": member, "decl": decl[:120], "text": body, "line": line}
+
     i = 0
     while i < len(lines):
         s = lines[i].strip()
-        if s == SUMMARY_OPEN:
-            body = []
-            j = i + 1
-            while j < len(lines) and lines[j].strip().startswith("///") and "</summary>" not in lines[j]:
-                body.append(lines[j].strip()[3:].strip())
+        if s.startswith(SUMMARY_OPEN):
+            body, j = [], i
+            rest = s[len(SUMMARY_OPEN):]
+            while "</summary>" not in rest and j + 1 < len(lines) and lines[j + 1].strip().startswith("///"):
+                body.append(rest.strip())
                 j += 1
-            k = j + 1
-            while k < len(lines) and (lines[k].strip().startswith("///") or lines[k].strip().startswith("[")):
-                k += 1
-            decl = lines[k].strip() if k < len(lines) else ""
-            key = "summary|" + norm(decl)
-            items[key] = {"kind": "summary", "member": classify_decl(decl), "decl": decl[:120], "text": "\n".join(body), "line": i + 1}
+                rest = lines[j].strip()[3:]
+            body.append(rest.split("</summary>")[0].strip())
+            decl = declaration_after(lines, j + 1)
+            add("summary", classify_decl(decl), decl, "\n".join(body).strip("\n"), i + 1)
             i = j
-        elif s.startswith("// ") or s == "//":
-            nxt_i = i + 1
-            while nxt_i < len(lines) and lines[nxt_i].strip().startswith("//"):
-                nxt_i += 1
-            nxt = lines[nxt_i].strip() if nxt_i < len(lines) else ""
-            body = [lines[n].strip()[2:].strip() for n in range(i, nxt_i)]
-            member = "field" if (nxt.startswith("[") or (re.match(r"^(private|public|protected|internal)\b", nxt) and nxt.endswith(";"))) else "statement"
-            key = "inline|" + norm(nxt) + "|" + str(sum(1 for kk in items if kk.startswith("inline|" + norm(nxt) + "|")))
-            items[key] = {"kind": "inline", "member": member, "decl": nxt[:120], "text": "\n".join(body), "line": i + 1}
-            i = nxt_i - 1
-        m = re.search(r'\[Tooltip\("(.+?)"\)\]', s)
-        if m:
-            k = i + 1
-            while k < len(lines) and lines[k].strip().startswith("["):
-                k += 1
-            decl = lines[k].strip() if k < len(lines) else ""
-            key = "tooltip|" + norm(decl)
-            items[key] = {"kind": "tooltip", "member": "field", "decl": decl[:120], "text": m.group(1), "line": i + 1}
+        elif s.startswith("//") and not s.startswith("///"):
+            j = i
+            while j < len(lines) and lines[j].strip().startswith("//") and not lines[j].strip().startswith("///"):
+                j += 1
+            nxt = lines[j].strip() if j < len(lines) else ""
+            body = [lines[n].strip()[2:].strip() for n in range(i, j)]
+            is_field = nxt.startswith("[") or (re.match(r"^(private|public|protected|internal)\b", nxt) and nxt.endswith(";"))
+            add("inline", "field" if is_field else "statement", nxt, "\n".join(body), i + 1)
+            i = j - 1
+        elif not s.startswith("///"):
+            m = re.search(r'\[Tooltip\("((?:[^"\\]|\\.)+)"\)\]', s)
+            if m:
+                add("tooltip", "field", declaration_after(lines, i), m.group(1), i + 1)
+            trailing = split_trailing(lines[i])
+            if trailing:
+                add("inline", "trailing", trailing[0], trailing[1], i + 1)
         i += 1
     return items
 
@@ -132,7 +183,7 @@ def main():
             path = os.path.join(a.project, rel)
             if not os.path.isfile(path):
                 continue
-            new_text = open(path, encoding="utf-8").read()
+            new_text = open(path, encoding="utf-8-sig").read()
         old_text = run_git(a.project, ["show", f"{old_ref}:{rel}"]) or ""
         new_items, old_items = parse(new_text), parse(old_text)
         for key, it in new_items.items():

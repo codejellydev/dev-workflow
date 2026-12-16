@@ -5,12 +5,12 @@ Tool-agnostic. Any adapter (a skill in an agent runtime, a script, a human) foll
 ## Inputs
 
 - A diff: working tree against a base ref (default `HEAD`), or a commit range.
-- Host documents: the comment section of the coding convention, `vocabulary.json`, `decisions.json`.
+- Host documents, named by `comments` in the project's `.conventions.json`: the comment section of the coding convention, the vocabulary, the decisions.
 
 ## Steps
 
-1. **Extract every new or changed comment mechanically** from the diff with `scripts/extract_comments.py`. Never build the list from memory. The list covers XML summaries, inline `//` comments and `[Tooltip]` strings, with the previous text when the comment existed before.
-2. **Run deterministic checks** with `scripts/check_comments.py`. Findings marked `auto` are applied without asking (for example a `//` comment above a field becomes a `/// <summary>`). Findings marked `flag` are attached to the item they concern so the reviewer sees them.
+1. **Extract every new or changed comment mechanically** from the diff with `scripts/extract_comments.py`. Never build the list from memory. The list covers XML summaries, `//` comments and `[Tooltip]` strings, with the previous text when the comment existed before.
+2. **Run deterministic checks** with `scripts/check_comments.py`. Only the checks that the project turns on are run. Findings marked `auto` are applied without asking (for example a `//` comment above a field becomes a `/// <summary>`). Findings marked `flag` are attached to the item they concern so the reviewer sees them.
 3. **Classify and propose** (reviewer step, in a fresh context): for each item decide
    - `prec` (precedent applied): the text follows a documented pattern or an existing example. Name the precedent in `note`.
    - `judge` (judgment needed): new wording, a vocabulary choice, a sentence the convention does not settle.

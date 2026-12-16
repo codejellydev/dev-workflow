@@ -11,9 +11,7 @@ Procedure: `${CLAUDE_PLUGIN_ROOT}/core/comment-review/procedure.md`. Follow it i
 ## Paths
 
 - Project: `${CLAUDE_PROJECT_DIR}`
-- Convention: `${CLAUDE_PROJECT_DIR}/Documents/Development/Conventions/CodingConvention.md` (the comment section is the `##` heading that contains "주석"; give that heading to the reviewer)
-- Vocabulary: `${CLAUDE_PROJECT_DIR}/Documents/Development/Conventions/Comments/vocabulary.json`
-- Decisions: `${CLAUDE_PROJECT_DIR}/Documents/Development/Conventions/Comments/decisions.json`
+- Host documents: read `comments` in `${CLAUDE_PROJECT_DIR}/.conventions.json`. `document` is the convention, `section` is text in the `##` heading of its comment section, `vocabulary` and `decisions` are the data files. All paths are relative to the project. If the file or `comments` is missing, tell the user what to add (see `${CLAUDE_PLUGIN_ROOT}/README.md`) and stop.
 - Workflow scripts: `${CLAUDE_PLUGIN_ROOT}/core/comment-review/scripts/`
 - Review page script: `${CLAUDE_PLUGIN_ROOT}/claude/scripts/review_page.py`
 - Run directory: `${CLAUDE_PLUGIN_DATA}/comment-review/<round-id>/` (create it; it survives plugin updates)
@@ -43,7 +41,7 @@ Round id is `$1` if given, otherwise today's date (`YYYY-MM-DD`), with a numeric
 
 6. **Record**
    `python "${CLAUDE_PLUGIN_ROOT}/core/comment-review/scripts/record_decisions.py" --project "${CLAUDE_PROJECT_DIR}" --spec <run>/spec.json --items <run>/items.json --answers <run>/answers.json --auto <count from step 2>`
-   Report the metrics it prints (`auto`, `asked`, `overturned`) and list any judgment that now appears in two rounds, as a candidate for `vocabulary.json` or the convention. Do not edit those two files without the user's go.
+   Report the metrics it prints (`auto`, `asked`, `overturned`) and list any judgment that now appears in two rounds, as a candidate for the vocabulary or the convention. Do not edit those two files without the user's go.
 
 ## Never
 

@@ -5,12 +5,15 @@ Takes the reviewer spec, the extracted items and the user's answers, computes th
 metrics and records every item whose choice differed from "a" or carried a comment.
 A round is identified by its date only; nothing from a task tracker is recorded.
 
-usage: record_decisions.py --project <dir> --spec spec.json --items items.json --answers answers.json [--tool <name>] [--auto <n>] [--decisions <relative path>]
+The decisions file is the one named by comments.decisions in .conventions.json.
+
+usage: record_decisions.py --project <dir> --spec spec.json --items items.json --answers answers.json [--tool <name>] [--auto <n>]
 answers.json: {"<item id>": {"choice": "b", "comment": "..."}}
 """
 import argparse, datetime, json, os, sys
 
-DEFAULT_DECISIONS = "Documents/Development/Conventions/Comments/decisions.json"
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
+import conventions
 
 
 def main():
@@ -21,14 +24,19 @@ def main():
     p.add_argument("--answers", required=True)
     p.add_argument("--tool", default="review-page")
     p.add_argument("--auto", type=int, default=0)
-    p.add_argument("--decisions", default=DEFAULT_DECISIONS)
     a = p.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
 
     spec = json.load(open(a.spec, encoding="utf-8"))
     comment_kind = {it["id"]: it["kind"] for it in json.load(open(a.items, encoding="utf-8"))["items"]}
     answers = json.load(open(a.answers, encoding="utf-8"))
-    path = os.path.join(a.project, a.decisions)
+    try:
+        comments = conventions.require(a.project, "comments")
+        if "decisions" not in comments:
+            raise conventions.ConventionsError(f"{conventions.FILE_NAME}: comments.decisions is missing")
+        path = conventions.inside(a.project, comments["decisions"])
+    except conventions.ConventionsError as e:
+        raise SystemExit(str(e))
     raw = open(path, encoding="utf-8", newline="").read() if os.path.isfile(path) else ""
     newline = "\r\n" if "\r\n" in raw else "\n"
     doc = json.loads(raw) if raw else {"rounds": []}

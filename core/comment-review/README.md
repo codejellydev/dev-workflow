@@ -17,15 +17,35 @@ AI에게 주석 검수를 맡기면 대화가 길어질수록 빠뜨리는 주�
 
 기록에는 자동으로 고친 주석, 사용자에게 물어본 주석, 추천과 다르게 고른 주석의 수도 남습니다. 검수를 거듭하면서 물어보는 주석을 줄이고 추천이 빗나가는 일도 적게 유지하는 것이 목표입니다.
 
-## 프로젝트에 필요한 파일
+## 프로젝트 설정
 
-| 파일 | 내용 |
+프로젝트 루트의 `.conventions.json`에서 `comments` 항목을 읽습니다.
+
+| 항목 | 내용 |
 |---|---|
-| `Documents/Development/Conventions/CodingConvention.md` | 코딩 컨벤션. `##` 제목에 `주석`이 들어간 절을 읽습니다 |
-| `Documents/Development/Conventions/Comments/vocabulary.json` | 주석에 쓸 말과 쓰지 않을 말 |
-| `Documents/Development/Conventions/Comments/decisions.json` | 지난 검수에서 결정한 내용 |
+| `document`, `section` | 주석 규칙을 적은 문서와 읽을 `##` 제목 |
+| `vocabulary` | 주석에 쓸 말과 쓰지 않을 말을 적은 JSON 파일 |
+| `decisions` | 지난 검수에서 결정한 내용을 쌓는 JSON 파일 |
+| `checks` | 스크립트가 확인할 규칙 |
 
-`vocabulary.json`은 다음과 같이 작성합니다. `pattern`을 적은 단어는 스크립트가 찾고, 적지 않은 단어는 에이전트가 문맥을 보고 판단합니다.
+### 규칙 검사
+
+`checks`에는 필요한 규칙만 적습니다. 적지 않은 규칙은 검사하지 않습니다.
+
+| 이름 | 확인하는 내용 | 예 |
+|---|---|---|
+| `summaryPeriod` | summary를 마침표로 끝내는지 | `true` |
+| `inlinePeriod` | `//` 주석과 Tooltip을 마침표로 끝내는지 | `false` |
+| `methodSummaryEnding` | 메서드 summary의 첫 문장이 끝나는 말 | `"니다"` |
+| `methodSummaryExceptions` | 메서드 summary에서 따로 허용하는 끝말 | `[" Implementation"]` |
+| `phraseForbiddenEnding` | 나머지 주석의 첫 문장이 끝나면 안 되는 말 | `"다"` |
+| `fieldSummaryOnly` | 필드 위에 `//` 대신 summary를 쓰는지 | `true` |
+| `requireClassSummary` | 바뀐 파일의 모든 클래스에 summary가 있는지 | `true` |
+| `constantFiles` | 중첩된 static class의 summary를 생략할 수 있는 파일 | `"*Constants.cs"` |
+
+### 어휘와 결정 기록
+
+`vocabulary` 파일은 다음과 같이 작성합니다. `pattern`을 적은 단어는 스크립트가 찾고, 적지 않은 단어는 에이전트가 문맥을 보고 판단합니다.
 
 ```json
 {
@@ -36,7 +56,7 @@ AI에게 주석 검수를 맡기면 대화가 길어질수록 빠뜨리는 주�
 }
 ```
 
-`decisions.json`은 처음에 `{ "rounds": [] }`만 넣어 두면 됩니다. 이후 내용은 검수할 때마다 자동으로 추가됩니다.
+`decisions` 파일은 처음에 `{ "rounds": [] }`만 넣어 두면 됩니다. 이후 내용은 검수할 때마다 자동으로 추가됩니다.
 
 git과 Python 3도 설치되어 있어야 합니다. Python은 `python` 명령으로 실행할 수 있어야 하며 3.14에서 동작을 확인했습니다.
 
@@ -52,13 +72,6 @@ git과 Python 3도 설치되어 있어야 합니다. Python은 `python` 명령�
 
 ## 한계
 
-**C#만 지원합니다.** XML summary와 `//` 주석, `[Tooltip]` 문자열을 검수합니다.
-
-**일부 규칙이 스크립트에 들어 있습니다.** 다음 규칙은 프로젝트 문서에서 읽지 않으므로, 다르게 쓰려면 `scripts/check_comments.py`를 직접 고쳐야 합니다.
-
-- summary는 마침표로 끝내고 `//` 주석과 Tooltip에는 마침표를 찍지 않습니다.
-- 메서드 summary의 첫 문장은 "합니다"로 끝냅니다. 인터페이스를 구현한 메서드는 `X Implementation.`으로 씁니다.
-- 나머지 summary의 첫 문장은 명사형으로 끝냅니다.
-- 이름이 `Constants.cs`로 끝나는 파일에서는 중첩된 static class의 summary를 생략할 수 있습니다.
-
-**파일 경로를 프로젝트별로 설정할 수 없습니다.** 스크립트를 직접 실행할 때는 인자로 다른 경로를 넘길 수 있습니다.
+- C#만 지원합니다. XML summary와 `//` 주석, `[Tooltip]` 문자열을 찾습니다.
+- `/* */` 주석과 `<param>` 같은 다른 문서 태그는 찾지 않습니다.
+- 검수 페이지의 화면 문구는 한국어입니다.
