@@ -19,7 +19,7 @@ def main():
     p.add_argument("--spec", required=True)
     p.add_argument("--items", required=True)
     p.add_argument("--answers", required=True)
-    p.add_argument("--tool", default="dev-workflow")
+    p.add_argument("--tool", default="review-page")
     p.add_argument("--auto", type=int, default=0)
     p.add_argument("--decisions", default=DEFAULT_DECISIONS)
     a = p.parse_args()
