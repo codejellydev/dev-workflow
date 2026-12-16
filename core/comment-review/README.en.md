@@ -2,41 +2,30 @@
 
 [한국어](README.md)
 
-A workflow that reviews new or changed code comments against the host project's convention.
+A workflow that checks whether new and edited comments follow the project's coding convention.
 
-In a long session, review quality erodes. Items get skipped, settled questions are asked again, and "applied" is reported from memory. Each step below removes one of those failure points.
+When an AI reviews comments, it starts missing some as the conversation grows. It may ask again about wording that was already settled, or say it fixed a comment that it did not. To reduce this, a script finds the comments to review, a separate agent that has not seen the earlier conversation suggests alternatives, and each fix is confirmed by searching the file.
 
 ## Steps
 
-1. **Extract.** A script lists every new or changed comment in the diff. Nothing is collected from memory.
-2. **Check.** A script applies the mechanical rules and fixes what needs no judgment.
-3. **Propose.** A reviewer with a fresh context reads the host project's convention, vocabulary and past decisions. Each comment gets the current text, at least one real alternative, a delete option and a recommendation.
-4. **Review.** The adapter shows each item with its previous text and the surrounding code. The user picks an option or leaves a note.
-5. **Apply.** The choices are written to the files, and each one is verified by searching for the new text.
-6. **Record.** The round is appended to the host project's decision file with three counts: fixed automatically, asked, and chosen against the recommendation.
+1. **Extract**: A script finds every new or edited comment in the diff.
+2. **Check**: A script checks the fixed rules. Problems that need no judgment are fixed right away.
+3. **Suggest**: An agent reads the project's convention, vocabulary and past decisions, then gives alternatives and a recommendation for each comment. Keeping the current text and deleting the comment are also offered.
+4. **Choose**: The user picks one while looking at the previous text and the surrounding code, and can also leave a note.
+5. **Apply**: The chosen text is written to the file, and a search confirms that it is there.
+6. **Record**: Comments where the user chose something other than the original text, or left a note, are recorded in the project. The next review refers to this record.
 
-The aim is for "asked" to fall over time while "chosen against the recommendation" stays low.
-
-## Contents
-
-| File | Role |
-|---|---|
-| `procedure.md` | The definition of the steps. Adapters follow it as written |
-| `reviewer-prompt.md` | The instructions for the reviewer in step 3 |
-| `scripts/extract_comments.py` | Step 1. Extracts comments from the diff |
-| `scripts/check_comments.py` | Step 2. Checks the mechanical rules |
-| `scripts/record_decisions.py` | Step 6. Records the round |
-| `scripts/inject_rules.py` | Prints the comment section of the convention, to put the rules back after the context is compacted |
+The record also counts the comments that were fixed automatically, the ones the user was asked about, and the ones where the user chose against the recommendation. The goal is to ask about fewer comments over time while the recommendations stay accurate.
 
 ## What the host project provides
 
-| File | Role |
+| File | Contents |
 |---|---|
-| `Documents/Development/Conventions/CodingConvention.md` | The coding convention. The comment section is the `##` heading that contains `주석` |
-| `Documents/Development/Conventions/Comments/vocabulary.json` | Words to use and words to avoid |
-| `Documents/Development/Conventions/Comments/decisions.json` | Past review rounds |
+| `Documents/Development/Conventions/CodingConvention.md` | The coding convention. The section whose `##` heading contains `주석` is read |
+| `Documents/Development/Conventions/Comments/vocabulary.json` | Words to use and words to avoid in comments |
+| `Documents/Development/Conventions/Comments/decisions.json` | Decisions from past reviews |
 
-`vocabulary.json` is a list of entries. An entry with a `pattern` is checked by script; one without is left to the reviewer.
+Write `vocabulary.json` as follows. A script looks for words that have a `pattern`; for the others, the agent decides from context.
 
 ```json
 {
@@ -47,14 +36,30 @@ The aim is for "asked" to fall over time while "chosen against the recommendatio
 }
 ```
 
-`decisions.json` starts as `{ "rounds": [] }`. The record step appends to it.
+Start `decisions.json` with `{ "rounds": [] }`. Each review adds to it automatically.
 
-Also needed: git, and Python 3 on `PATH` as `python` (tested with 3.14).
+Git and Python 3 are also required. Python must run as `python`, and 3.14 is the version it has been tested with.
+
+## Files
+
+| File | Contents |
+|---|---|
+| `procedure.md` | The review procedure |
+| `reviewer-prompt.md` | The prompt for the agent that suggests alternatives |
+| `scripts/extract_comments.py` | Extracts comments |
+| `scripts/check_comments.py` | Checks the rules |
+| `scripts/record_decisions.py` | Records decisions |
+| `scripts/inject_rules.py` | Prints the comment section of the convention, to restate the rules after a conversation is compacted |
 
 ## Limitations
 
-- Only C# is parsed: XML summaries, `//` comments and `[Tooltip]` strings.
-- `scripts/check_comments.py` hardcodes a few checks instead of reading them from the host project. A summary ends with a period, while `//` comments and Tooltip text do not. A method summary opens with a Korean 합니다체 sentence or is `X Implementation.`, and other summaries open with a noun phrase. A nested static class in a file named `*Constants.cs` may go without a summary.
-- The paths in the table above are the scripts' defaults. The scripts take other paths as arguments, but there is no way yet to configure them per project.
+**Only C# is supported.** XML summaries, `//` comments and `[Tooltip]` strings are reviewed.
 
-A project with different rules has to edit the script until these checks move into a file on the host project's side.
+**Some rules are in the script.** The following are not read from the project's documents, so using different ones means editing `scripts/check_comments.py`.
+
+- A summary ends with a period; `//` comments and Tooltip text do not.
+- The first sentence of a method summary ends in the Korean polite form "합니다". A method that implements an interface uses `X Implementation.`
+- The first sentence of any other summary ends as a noun phrase.
+- In a file whose name ends in `Constants.cs`, nested static classes may go without a summary.
+
+**File paths cannot be configured per project.** When running the scripts directly, you can pass other paths as arguments.
