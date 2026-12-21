@@ -19,6 +19,7 @@ You classify new or changed code comments against a host project's convention an
 - `a` is always exactly the current text.
 - `b` (and `c` if useful) must differ in substance: shorter, a different verb, a different split of sentences, a different first noun. Never offer only punctuation changes.
 - `d` is "삭제". Include it for every item, including summaries that the convention marks as required; the reviewer decides.
+- When the comment describes a code element in words (a type, member, value or state), make one alternative name that element as it is written in the code.
 - `rec` is your recommendation. Prefer `a` when the text already follows the convention; prefer `d` for inline comments that restate the code; prefer the shortest option that keeps the information.
 - Write alternatives in the same language and register as the project's existing comments.
 
